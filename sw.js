@@ -1,16 +1,14 @@
 /* Recipe Cards service worker.
    Bump CACHE_VERSION when the app shell changes. Data/HTML are network-first
    so daily recipe updates appear on next launch; cache is the offline fallback. */
-const CACHE_VERSION = "v1";
+const CACHE_VERSION = "v2";
 const CACHE_NAME = "recipe-cards-" + CACHE_VERSION;
 const APP_SHELL = [
   "./",
   "index.html",
   "data.js",
   "manifest.webmanifest",
-  "icon-192.png",
-  "icon-512.png",
-  "apple-touch-icon.png"
+  "icon.svg"
 ];
 
 self.addEventListener("install", (event) => {
