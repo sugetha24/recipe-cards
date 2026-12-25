@@ -1,0 +1,251 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Recipe Cards</title>
+<meta name="description" content="Saved Instagram recipe cards: pasta, breakfast, other foods, and side dishes.">
+<meta name="theme-color" content="#b45309">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
+<link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Recipes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<style>
+  :root{
+    --bg:#fff6ea; --card:#fffdf9; --ink:#3d2c1e; --muted:#8a715c;
+    --accent:#b45309; --accent-soft:#fdeeda; --border:#f0ddc4;
+    --shadow:0 2px 10px rgba(120,72,20,.10);
+  }
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  html{scroll-behavior:smooth}
+  body{
+    margin:0;background:var(--bg);color:var(--ink);
+    font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+    padding-bottom:calc(28px + env(safe-area-inset-bottom));
+  }
+  header{
+    position:sticky;top:0;z-index:10;background:rgba(255,246,234,.96);
+    backdrop-filter:blur(8px);border-bottom:1px solid var(--border);
+    padding:calc(12px + env(safe-area-inset-top)) 16px 10px;
+  }
+  .wrap{max-width:880px;margin:0 auto}
+  h1{font-size:26px;margin:2px 0 2px;letter-spacing:-.02em}
+  .sub{color:var(--muted);font-size:14px;margin:0 0 12px}
+  .searchrow{display:flex;gap:8px}
+  #search{
+    flex:1;min-height:48px;font-size:17px;padding:10px 14px;border-radius:14px;
+    border:1.5px solid var(--border);background:#fff;color:var(--ink);outline:none;
+  }
+  #search:focus{border-color:var(--accent)}
+  #clear{
+    min-height:48px;padding:0 16px;border-radius:14px;border:1.5px solid var(--border);
+    background:#fff;color:var(--accent);font-size:15px;font-weight:600;cursor:pointer;
+  }
+  .chips{display:flex;gap:8px;overflow-x:auto;padding:12px 2px 4px;scrollbar-width:none}
+  .chips::-webkit-scrollbar{display:none}
+  .chip{
+    flex:0 0 auto;min-height:44px;padding:9px 16px;border-radius:999px;cursor:pointer;
+    border:1.5px solid var(--border);background:#fff;color:var(--ink);
+    font-size:15px;font-weight:600;
+  }
+  .chip .n{color:var(--muted);font-weight:500;font-size:13px}
+  .chip[aria-pressed="true"]{background:var(--accent);border-color:var(--accent);color:#fff}
+  .chip[aria-pressed="true"] .n{color:#ffe3c2}
+  .timerow{display:flex;gap:8px;padding:8px 2px 2px;flex-wrap:wrap}
+  .tchip{
+    min-height:40px;padding:7px 14px;border-radius:999px;cursor:pointer;
+    border:1.5px solid var(--border);background:transparent;color:var(--muted);
+    font-size:14px;font-weight:600;
+  }
+  .tchip[aria-pressed="true"]{background:var(--accent-soft);border-color:var(--accent);color:var(--accent)}
+  main{padding:14px 16px 0}
+  #count{color:var(--muted);font-size:14px;margin:4px 2px 12px}
+  .grid{display:grid;grid-template-columns:1fr;gap:14px}
+  @media(min-width:640px){.grid{grid-template-columns:1fr 1fr}}
+  .card{
+    background:var(--card);border:1px solid var(--border);border-radius:18px;
+    box-shadow:var(--shadow);padding:16px;
+  }
+  .cat{
+    display:inline-block;font-size:12px;font-weight:700;letter-spacing:.04em;
+    text-transform:uppercase;color:var(--accent);background:var(--accent-soft);
+    padding:3px 9px;border-radius:999px;margin-bottom:8px;
+  }
+  .dish{font-size:19px;font-weight:700;line-height:1.25;margin:0 0 4px}
+  .creator{color:var(--muted);font-size:14px;margin:0 0 10px}
+  .row{font-size:15px;line-height:1.45;margin:0 0 6px}
+  .row b{color:var(--muted);font-weight:600}
+  .orig{
+    display:inline-flex;align-items:center;min-height:44px;margin-top:8px;
+    padding:9px 16px;border-radius:12px;background:var(--accent);color:#fff;
+    text-decoration:none;font-weight:700;font-size:15px;
+  }
+  #more{
+    display:block;margin:22px auto 0;min-height:52px;padding:12px 34px;
+    border-radius:999px;border:none;background:var(--accent);color:#fff;
+    font-size:16px;font-weight:700;cursor:pointer;
+  }
+  #more[hidden]{display:none}
+  .empty{
+    text-align:center;color:var(--muted);padding:48px 20px;font-size:16px;line-height:1.5;
+  }
+  .empty button{
+    margin-top:14px;min-height:48px;padding:10px 22px;border-radius:999px;
+    border:1.5px solid var(--accent);background:#fff;color:var(--accent);
+    font-size:15px;font-weight:700;cursor:pointer;
+  }
+  footer{color:var(--muted);font-size:13px;text-align:center;padding:26px 20px 0;line-height:1.5}
+</style>
+</head>
+<body>
+<header>
+  <div class="wrap">
+    <h1>🍳 Recipe Cards</h1>
+    <p class="sub">Your saved Instagram recipes, in one place.</p>
+    <div class="searchrow">
+      <input id="search" type="search" placeholder="Search dish, creator, or ingredient…" autocomplete="off" aria-label="Search recipes">
+      <button id="clear" type="button">Clear</button>
+    </div>
+    <nav class="chips" id="cats" aria-label="Categories"></nav>
+    <div class="timerow" id="times" aria-label="Cooking time filter"></div>
+  </div>
+</header>
+
+<main class="wrap">
+  <p id="count" role="status"></p>
+  <div class="grid" id="grid"></div>
+  <div class="empty" id="empty" hidden>
+    No recipes match that search.<br>
+    <button type="button" id="empty-clear">Clear search and filters</button>
+  </div>
+  <button id="more" type="button" hidden>Show more</button>
+  <footer>Ingredients and cooking times are shown only when the original post states them.<br>Tap “Original post” to open the recipe on Instagram.</footer>
+</main>
+
+<script src="data.js"></script>
+<script>
+(function(){
+  "use strict";
+  var PAGE = 60;
+  var CATS = [
+    {key:"All",       label:"All",         folders:null},
+    {key:"Pasta",     label:"Pasta",       folders:["Pastas"]},
+    {key:"Breakfast", label:"Breakfast",   folders:["Breaky"]},
+    {key:"Other",     label:"Other foods", folders:["Food"]},
+    {key:"Side",      label:"Side dish",   folders:["Side dish"]}
+  ];
+  var FOLDER_LABEL = {"Pastas":"Pasta","Breaky":"Breakfast","Food":"Other foods","Side dish":"Side dish"};
+  var TIMES = [
+    {key:"all",    label:"All cards"},
+    {key:"stated", label:"Time stated"},
+    {key:"none",   label:"No time stated"}
+  ];
+  var cards = window.RECIPE_CARDS || [];
+  var state = {cat:"All", time:"all", q:"", shown:PAGE};
+
+  var catsEl = document.getElementById("cats");
+  var timesEl = document.getElementById("times");
+  var gridEl = document.getElementById("grid");
+  var countEl = document.getElementById("count");
+  var moreEl = document.getElementById("more");
+  var emptyEl = document.getElementById("empty");
+  var searchEl = document.getElementById("search");
+
+  function esc(s){
+    return String(s == null ? "" : s)
+      .replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;")
+      .replace(/"/g,"&quot;").replace(/'/g,"&#39;");
+  }
+  function catCount(cat){
+    if(!cat.folders) return cards.length;
+    return cards.filter(function(c){ return cat.folders.indexOf(c.folder) !== -1; }).length;
+  }
+  function matches(c){
+    var cat = CATS.filter(function(x){ return x.key === state.cat; })[0];
+    if(cat.folders && cat.folders.indexOf(c.folder) === -1) return false;
+    if(state.time === "stated" && !c.stated_time) return false;
+    if(state.time === "none" && c.stated_time) return false;
+    if(state.q){
+      var hay = (c.dish + " " + c.creator + " " + (c.main_ingredients || []).join(" ")).toLowerCase();
+      var terms = state.q.toLowerCase().split(/\s+/).filter(Boolean);
+      for(var i=0;i<terms.length;i++){ if(hay.indexOf(terms[i]) === -1) return false; }
+    }
+    return true;
+  }
+  function cardHTML(c){
+    var ing = (c.main_ingredients && c.main_ingredients.length)
+      ? esc(c.main_ingredients.join(", "))
+      : "not stated in the post";
+    var time = c.stated_time ? esc(c.stated_time) : "not stated in the post";
+    return '<article class="card">' +
+      '<span class="cat">' + esc(FOLDER_LABEL[c.folder] || c.folder) + '</span>' +
+      '<h2 class="dish">' + esc(c.dish) + '</h2>' +
+      '<p class="creator">' + esc(c.creator) + '</p>' +
+      '<p class="row"><b>Main ingredients:</b> ' + ing + '</p>' +
+      '<p class="row"><b>Cooking time:</b> ' + time + '</p>' +
+      '<a class="orig" href="' + esc(c.permalink) + '" target="_blank" rel="noopener">Original post ↗</a>' +
+      '</article>';
+  }
+  function renderChips(){
+    catsEl.innerHTML = CATS.map(function(cat){
+      return '<button type="button" class="chip" data-cat="' + cat.key + '" aria-pressed="' +
+        (state.cat === cat.key) + '">' + cat.label +
+        ' <span class="n">' + catCount(cat) + '</span></button>';
+    }).join("");
+    timesEl.innerHTML = TIMES.map(function(t){
+      return '<button type="button" class="tchip" data-time="' + t.key + '" aria-pressed="' +
+        (state.time === t.key) + '">' + t.label + '</button>';
+    }).join("");
+  }
+  function render(){
+    renderChips();
+    var found = cards.filter(matches);
+    var visible = found.slice(0, state.shown);
+    gridEl.innerHTML = visible.map(cardHTML).join("");
+    var cat = CATS.filter(function(x){ return x.key === state.cat; })[0];
+    var total = catCount(cat);
+    countEl.textContent = "Showing " + visible.length + " of " + found.length +
+      (found.length === total ? "" : " matching") + " cards" +
+      (state.cat === "All" ? "" : " in " + cat.label + " (" + total + " total in this category)");
+    emptyEl.hidden = found.length !== 0;
+    moreEl.hidden = found.length <= state.shown;
+    if(!moreEl.hidden){
+      moreEl.textContent = "Show more (" + (found.length - state.shown) + " remaining)";
+    }
+  }
+  function reset(){ state.shown = PAGE; render(); }
+  function clearAll(){
+    state.cat = "All"; state.time = "all"; state.q = ""; searchEl.value = ""; reset();
+  }
+
+  catsEl.addEventListener("click", function(e){
+    var b = e.target.closest("[data-cat]"); if(!b) return;
+    state.cat = b.getAttribute("data-cat"); reset();
+  });
+  timesEl.addEventListener("click", function(e){
+    var b = e.target.closest("[data-time]"); if(!b) return;
+    state.time = b.getAttribute("data-time"); reset();
+  });
+  var timer = null;
+  searchEl.addEventListener("input", function(){
+    clearTimeout(timer);
+    timer = setTimeout(function(){ state.q = searchEl.value.trim(); reset(); }, 120);
+  });
+  document.getElementById("clear").addEventListener("click", clearAll);
+  document.getElementById("empty-clear").addEventListener("click", clearAll);
+  moreEl.addEventListener("click", function(){ state.shown += PAGE; render(); });
+
+  render();
+
+  if("serviceWorker" in navigator){
+    window.addEventListener("load", function(){
+      navigator.serviceWorker.register("sw.js").catch(function(){});
+    });
+  }
+})();
+</script>
+</body>
+</html>
