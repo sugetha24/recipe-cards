@@ -1,7 +1,7 @@
 /* Recipe Cards service worker.
    Bump CACHE_VERSION when the app shell changes. Data/HTML are network-first
    so daily recipe updates appear on next launch; cache is the offline fallback. */
-const CACHE_VERSION = "v3";
+const CACHE_VERSION = "v4";
 const CACHE_NAME = "recipe-cards-" + CACHE_VERSION;
 const APP_SHELL = [
   "./",
