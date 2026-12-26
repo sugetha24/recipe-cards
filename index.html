@@ -27,8 +27,8 @@
     padding-bottom:calc(28px + env(safe-area-inset-bottom));
   }
   header{
-    position:sticky;top:0;z-index:10;background:rgba(255,246,234,.96);
-    backdrop-filter:blur(8px);border-bottom:1px solid var(--border);
+    position:sticky;top:0;z-index:10;background:var(--bg);
+    border-bottom:1px solid var(--border);
     padding:calc(12px + env(safe-area-inset-top)) 16px 10px;
   }
   .wrap{max-width:880px;margin:0 auto}
@@ -63,22 +63,42 @@
   .tchip[aria-pressed="true"]{background:var(--accent-soft);border-color:var(--accent);color:var(--accent)}
   main{padding:14px 16px 0}
   #count{color:var(--muted);font-size:14px;margin:4px 2px 12px}
-  .grid{display:grid;grid-template-columns:1fr;gap:14px}
+  .grid{display:grid;grid-template-columns:1fr;gap:14px;align-items:start}
   @media(min-width:640px){.grid{grid-template-columns:1fr 1fr}}
-  .card{perspective:1200px;height:380px;cursor:pointer}
+  .card{
+    perspective:1200px;height:380px;cursor:pointer;border-radius:18px;
+    box-shadow:var(--shadow);
+    transition:height .45s cubic-bezier(.4,.1,.2,1);
+    -webkit-tap-highlight-color:transparent;
+  }
+  .card.flipped{height:72vh;height:min(72dvh,640px)}
   .card-inner{
     position:relative;width:100%;height:100%;
     transition:transform .55s cubic-bezier(.4,.1,.2,1);
-    transform-style:preserve-3d;-webkit-transform-style:preserve-3d;
   }
-  .card.flipped .card-inner{transform:rotateY(180deg)}
+  .card.flipping .card-inner{
+    transform-style:preserve-3d;-webkit-transform-style:preserve-3d;
+    will-change:transform;
+  }
+  .card.flipped .card-inner{transform:rotateY(180deg);-webkit-transform:rotateY(180deg)}
+  .card.flat .card-inner{
+    transform:none;-webkit-transform:none;transition:none;
+    transform-style:flat;-webkit-transform-style:flat;
+  }
   .face{
-    position:absolute;inset:0;overflow-y:auto;-webkit-overflow-scrolling:touch;
+    position:absolute;inset:0;overflow-y:auto;overflow-x:hidden;
+    -webkit-overflow-scrolling:touch;touch-action:pan-y;
+    scrollbar-width:thin;
     background:var(--card);border:1px solid var(--border);border-radius:18px;
-    box-shadow:var(--shadow);padding:16px;
+    padding:16px;
     backface-visibility:hidden;-webkit-backface-visibility:hidden;
   }
-  .face.back{transform:rotateY(180deg);background:#fffaf1}
+  .face.back{transform:rotateY(180deg);-webkit-transform:rotateY(180deg);background:#fffaf1;overscroll-behavior:contain}
+  .card.flat .face.back{transform:none;-webkit-transform:none}
+  .card.flat .face.front{visibility:hidden;pointer-events:none}
+  @media(prefers-reduced-motion:reduce){
+    .card,.card-inner{transition:none}
+  }
   .hint{color:var(--accent);font-size:13px;font-weight:700;margin:10px 0 0}
   .back h3{font-size:15px;margin:14px 0 6px;color:var(--accent)}
   .back h3:first-of-type{margin-top:10px}
@@ -275,21 +295,59 @@
   document.getElementById("clear").addEventListener("click", clearAll);
   document.getElementById("empty-clear").addEventListener("click", clearAll);
   moreEl.addEventListener("click", function(){ state.shown += PAGE; render(); });
-  var touchY = null;
+  var reduceMotion = window.matchMedia &&
+    window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  function settle(card){
+    if(card._flipTimer){ clearTimeout(card._flipTimer); card._flipTimer = null; }
+    card.classList.remove("flipping");
+    if(card.classList.contains("flipped")) card.classList.add("flat");
+  }
+  function flipCard(card){
+    if(card.classList.contains("flipping")) return;
+    if(card.classList.contains("flipped")){
+      // Restore the 3D scene, then animate back to the front.
+      card.classList.remove("flat");
+      card.classList.add("flipping");
+      void card.offsetWidth; // reflow so the transition runs
+      card.classList.remove("flipped");
+    }else{
+      card.classList.add("flipping");
+      void card.offsetWidth;
+      card.classList.add("flipped");
+    }
+    // transitionend normally settles this; timer is a safety net.
+    card._flipTimer = setTimeout(function(){ settle(card); }, reduceMotion ? 0 : 700);
+  }
+  gridEl.addEventListener("transitionend", function(e){
+    if(e.propertyName !== "transform" && e.propertyName !== "-webkit-transform") return;
+    var card = e.target.closest ? e.target.closest(".card") : null;
+    if(card && e.target.classList.contains("card-inner")) settle(card);
+  });
+  // A scroll drag must never flip the card: track movement from touchstart
+  // and swallow the click that follows a drag.
+  var touchStart = null, touchMoved = false;
   gridEl.addEventListener("touchstart", function(e){
-    touchY = e.touches && e.touches[0] ? e.touches[0].clientY : null;
+    var t = e.touches && e.touches[0];
+    touchStart = t ? {x:t.clientX, y:t.clientY} : null;
+    touchMoved = false;
+  }, {passive:true});
+  gridEl.addEventListener("touchmove", function(e){
+    var t = e.touches && e.touches[0];
+    if(!t || !touchStart) return;
+    if(Math.abs(t.clientX - touchStart.x) > 8 ||
+       Math.abs(t.clientY - touchStart.y) > 8) touchMoved = true;
   }, {passive:true});
   gridEl.addEventListener("click", function(e){
     if(e.target.closest("a.orig")) return;
-    if(touchY !== null && e.clientY && Math.abs(e.clientY - touchY) > 12){ touchY = null; return; }
-    touchY = null;
+    if(touchMoved){ touchMoved = false; touchStart = null; return; }
+    touchStart = null;
     var card = e.target.closest(".card"); if(!card) return;
-    card.classList.toggle("flipped");
+    flipCard(card);
   });
   gridEl.addEventListener("keydown", function(e){
     if(e.key !== "Enter" && e.key !== " ") return;
     var card = e.target.closest(".card"); if(!card || e.target.closest("a.orig")) return;
-    e.preventDefault(); card.classList.toggle("flipped");
+    e.preventDefault(); flipCard(card);
   });
 
   render();
