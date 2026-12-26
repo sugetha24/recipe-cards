@@ -65,10 +65,26 @@
   #count{color:var(--muted);font-size:14px;margin:4px 2px 12px}
   .grid{display:grid;grid-template-columns:1fr;gap:14px}
   @media(min-width:640px){.grid{grid-template-columns:1fr 1fr}}
-  .card{
+  .card{perspective:1200px;height:380px;cursor:pointer}
+  .card-inner{
+    position:relative;width:100%;height:100%;
+    transition:transform .55s cubic-bezier(.4,.1,.2,1);
+    transform-style:preserve-3d;-webkit-transform-style:preserve-3d;
+  }
+  .card.flipped .card-inner{transform:rotateY(180deg)}
+  .face{
+    position:absolute;inset:0;overflow-y:auto;-webkit-overflow-scrolling:touch;
     background:var(--card);border:1px solid var(--border);border-radius:18px;
     box-shadow:var(--shadow);padding:16px;
+    backface-visibility:hidden;-webkit-backface-visibility:hidden;
   }
+  .face.back{transform:rotateY(180deg);background:#fffaf1}
+  .hint{color:var(--accent);font-size:13px;font-weight:700;margin:10px 0 0}
+  .back h3{font-size:15px;margin:14px 0 6px;color:var(--accent)}
+  .back h3:first-of-type{margin-top:10px}
+  .back ul,.back ol{margin:0;padding-left:22px;font-size:15px;line-height:1.5}
+  .back li{margin-bottom:6px}
+  .notstated{color:var(--muted);font-size:15px;line-height:1.5;margin:0}
   .cat{
     display:inline-block;font-size:12px;font-weight:700;letter-spacing:.04em;
     text-transform:uppercase;color:var(--accent);background:var(--accent-soft);
@@ -122,7 +138,7 @@
     <button type="button" id="empty-clear">Clear search and filters</button>
   </div>
   <button id="more" type="button" hidden>Show more</button>
-  <footer>Ingredients and cooking times are shown only when the original post states them.<br>Tap “Original post” to open the recipe on Instagram.</footer>
+  <footer>Ingredients and cooking times are shown only when the original post states them.<br>Tap a card to flip it over for ingredients and cooking instructions.<br>Tap “Original post” to open the recipe on Instagram.</footer>
 </main>
 
 <script src="data.js"></script>
@@ -169,7 +185,7 @@
     if(state.time === "stated" && !c.stated_time) return false;
     if(state.time === "none" && c.stated_time) return false;
     if(state.q){
-      var hay = (c.dish + " " + c.creator + " " + (c.main_ingredients || []).join(" ")).toLowerCase();
+      var hay = (c.dish + " " + c.creator + " " + (c.main_ingredients || []).join(" ") + " " + (c.ingredients_detail || []).join(" ")).toLowerCase();
       var terms = state.q.toLowerCase().split(/\s+/).filter(Boolean);
       for(var i=0;i<terms.length;i++){ if(hay.indexOf(terms[i]) === -1) return false; }
     }
@@ -180,14 +196,36 @@
       ? esc(c.main_ingredients.join(", "))
       : "not stated in the post";
     var time = c.stated_time ? esc(c.stated_time) : "not stated in the post";
-    return '<article class="card">' +
-      '<span class="cat">' + esc(FOLDER_LABEL[c.folder] || c.folder) + '</span>' +
-      '<h2 class="dish">' + esc(c.dish) + '</h2>' +
-      '<p class="creator">' + esc(c.creator) + '</p>' +
-      '<p class="row"><b>Main ingredients:</b> ' + ing + '</p>' +
-      '<p class="row"><b>Cooking time:</b> ' + time + '</p>' +
-      '<a class="orig" href="' + esc(c.permalink) + '" target="_blank" rel="noopener">Original post ↗</a>' +
-      '</article>';
+    var detail = (c.ingredients_detail && c.ingredients_detail.length)
+      ? "<ul>" + c.ingredients_detail.map(function(x){ return "<li>" + esc(x) + "</li>"; }).join("") + "</ul>"
+      : ((c.main_ingredients && c.main_ingredients.length)
+          ? "<ul>" + c.main_ingredients.map(function(x){ return "<li>" + esc(x) + "</li>"; }).join("") + "</ul>"
+          : '<p class="notstated">Ingredients are not stated in the post.</p>');
+    var steps = (c.instructions && c.instructions.length)
+      ? "<ol>" + c.instructions.map(function(x){ return "<li>" + esc(x) + "</li>"; }).join("") + "</ol>"
+      : '<p class="notstated">Cooking instructions are not stated in the post. Tap “Original post” to watch or read it on Instagram.</p>';
+    return '<article class="card" tabindex="0" role="button" aria-label="Tap to flip card for ' + esc(c.dish) + '">' +
+      '<div class="card-inner">' +
+      '<div class="face front">' +
+        '<span class="cat">' + esc(FOLDER_LABEL[c.folder] || c.folder) + '</span>' +
+        '<h2 class="dish">' + esc(c.dish) + '</h2>' +
+        '<p class="creator">' + esc(c.creator) + '</p>' +
+        '<p class="row"><b>Main ingredients:</b> ' + ing + '</p>' +
+        '<p class="row"><b>Cooking time:</b> ' + time + '</p>' +
+        '<a class="orig" href="' + esc(c.permalink) + '" target="_blank" rel="noopener">Original post ↗</a>' +
+        '<p class="hint">Tap card for instructions ↻</p>' +
+      '</div>' +
+      '<div class="face back">' +
+        '<span class="cat">' + esc(FOLDER_LABEL[c.folder] || c.folder) + '</span>' +
+        '<h2 class="dish">' + esc(c.dish) + '</h2>' +
+        '<p class="creator">' + esc(c.creator) + '</p>' +
+        '<p class="row"><b>Cooking time:</b> ' + time + '</p>' +
+        '<h3>Ingredients</h3>' + detail +
+        '<h3>Instructions</h3>' + steps +
+        '<a class="orig" href="' + esc(c.permalink) + '" target="_blank" rel="noopener">Original post ↗</a>' +
+        '<p class="hint">Tap card to flip back ↻</p>' +
+      '</div>' +
+      '</div></article>';
   }
   function renderChips(){
     catsEl.innerHTML = CATS.map(function(cat){
@@ -237,6 +275,22 @@
   document.getElementById("clear").addEventListener("click", clearAll);
   document.getElementById("empty-clear").addEventListener("click", clearAll);
   moreEl.addEventListener("click", function(){ state.shown += PAGE; render(); });
+  var touchY = null;
+  gridEl.addEventListener("touchstart", function(e){
+    touchY = e.touches && e.touches[0] ? e.touches[0].clientY : null;
+  }, {passive:true});
+  gridEl.addEventListener("click", function(e){
+    if(e.target.closest("a.orig")) return;
+    if(touchY !== null && e.clientY && Math.abs(e.clientY - touchY) > 12){ touchY = null; return; }
+    touchY = null;
+    var card = e.target.closest(".card"); if(!card) return;
+    card.classList.toggle("flipped");
+  });
+  gridEl.addEventListener("keydown", function(e){
+    if(e.key !== "Enter" && e.key !== " ") return;
+    var card = e.target.closest(".card"); if(!card || e.target.closest("a.orig")) return;
+    e.preventDefault(); card.classList.toggle("flipped");
+  });
 
   render();
 
