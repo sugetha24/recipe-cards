@@ -34,6 +34,7 @@
   .wrap{max-width:880px;margin:0 auto}
   h1{font-size:26px;margin:2px 0 2px;letter-spacing:-.02em}
   .sub{color:var(--muted);font-size:14px;margin:0 0 12px}
+  .ver{font-size:12px;font-weight:700;color:var(--accent)}
   .searchrow{display:flex;gap:8px}
   #search{
     flex:1;min-height:48px;font-size:17px;padding:10px 14px;border-radius:14px;
@@ -141,7 +142,7 @@
 <header>
   <div class="wrap">
     <h1>🍳 Recipe Cards</h1>
-    <p class="sub">Your saved Instagram recipes, in one place.</p>
+    <p class="sub">Your saved Instagram recipes, in one place. <span class="ver">v7</span></p>
     <div class="searchrow">
       <input id="search" type="search" placeholder="Search dish, creator, or ingredient…" autocomplete="off" aria-label="Search recipes">
       <button id="clear" type="button">Clear</button>
@@ -303,6 +304,9 @@
     card.classList.remove("flipping");
     if(card.classList.contains("flipped")) card.classList.add("flat");
   }
+  function flippedHeight(){
+    return Math.min(Math.round(window.innerHeight * 0.85), 720) + "px";
+  }
   function flipCard(card){
     if(card.classList.contains("flipping")) return;
     if(card.classList.contains("flipped")){
@@ -311,10 +315,14 @@
       card.classList.add("flipping");
       void card.offsetWidth; // reflow so the transition runs
       card.classList.remove("flipped");
+      card.style.height = ""; // back to the stylesheet's 380px front height
     }else{
       card.classList.add("flipping");
       void card.offsetWidth;
       card.classList.add("flipped");
+      // Inline height as well as the CSS rule, so no cascade issue can
+      // stop the flipped card opening taller.
+      card.style.height = flippedHeight();
       // Bring the taller flipped card fully into view below the sticky header.
       var hdr = document.querySelector("header");
       if(hdr) card.style.scrollMarginTop = (hdr.offsetHeight + 12) + "px";
@@ -358,11 +366,34 @@
     e.preventDefault(); flipCard(card);
   });
 
+  // Keep flipped cards at the taller height if the phone rotates/resizes.
+  window.addEventListener("resize", function(){
+    var open = gridEl.querySelectorAll(".card.flipped");
+    for(var i=0;i<open.length;i++) open[i].style.height = flippedHeight();
+  });
+
   render();
 
   if("serviceWorker" in navigator){
+    // An installed app often resumes the old page without reloading, so
+    // actively check for a new service worker whenever the app comes back
+    // to the foreground, and reload once when a new one takes control.
+    var hadController = !!navigator.serviceWorker.controller;
+    var reloading = false;
+    navigator.serviceWorker.addEventListener("controllerchange", function(){
+      if(!hadController || reloading) return;
+      reloading = true;
+      window.location.reload();
+    });
     window.addEventListener("load", function(){
-      navigator.serviceWorker.register("sw.js").catch(function(){});
+      navigator.serviceWorker.register("sw.js").then(function(reg){
+        function checkForUpdate(){ reg.update().catch(function(){}); }
+        document.addEventListener("visibilitychange", function(){
+          if(document.visibilityState === "visible") checkForUpdate();
+        });
+        window.addEventListener("pageshow", checkForUpdate);
+        window.addEventListener("focus", checkForUpdate);
+      }).catch(function(){});
     });
   }
 })();
