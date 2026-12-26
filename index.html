@@ -119,6 +119,11 @@
   @media(prefers-reduced-motion:reduce){
     .card-inner{transition:none}
   }
+
+  .front-head{display:flex;gap:12px;align-items:flex-start}
+  .front-head .head-text{flex:1;min-width:0}
+  .thumb{width:84px;height:84px;flex:0 0 84px;object-fit:cover;border-radius:14px;background:var(--accent-soft)}
+  .banner{display:block;width:calc(100% + 32px);height:180px;object-fit:cover;margin:-16px -16px 12px;border-radius:17px 17px 0 0;background:var(--accent-soft)}
   .hint{color:var(--accent);font-size:13px;font-weight:700;margin:10px 0 0}
   .back h3{font-size:15px;margin:14px 0 6px;color:var(--accent)}
   .back h3:first-of-type{margin-top:10px}
@@ -160,7 +165,7 @@
 <header>
   <div class="wrap">
     <h1>🍳 Recipe Cards</h1>
-    <p class="sub">Your saved Instagram recipes, in one place. <span class="ver">v8</span></p>
+    <p class="sub">Your saved Instagram recipes, in one place. <span class="ver">v9</span></p>
     <div class="searchrow">
       <input id="search" type="search" placeholder="Search dish, creator, or ingredient…" autocomplete="off" aria-label="Search recipes">
       <button id="clear" type="button">Clear</button>
@@ -244,18 +249,21 @@
     var steps = (c.instructions && c.instructions.length)
       ? "<ol>" + c.instructions.map(function(x){ return "<li>" + esc(x) + "</li>"; }).join("") + "</ol>"
       : '<p class="notstated">Cooking instructions are not stated in the post. Tap “Original post” to watch or read it on Instagram.</p>';
+    var thumb = c.image ? '<img class="thumb" src="' + esc(c.image) + '" alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer" onerror="this.remove()">' : "";
+    var banner = c.image ? '<img class="banner" src="' + esc(c.image.replace("size=m","size=l")) + '" alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer" onerror="this.remove()">' : "";
     return '<article class="card" tabindex="0" role="button" aria-label="Tap to flip card for ' + esc(c.dish) + '">' +
       '<div class="card-inner">' +
       '<div class="face front">' +
+        '<div class="front-head"><div class="head-text">' +
         '<span class="cat">' + esc(FOLDER_LABEL[c.folder] || c.folder) + '</span>' +
         '<h2 class="dish">' + esc(c.dish) + '</h2>' +
-        '<p class="creator">' + esc(c.creator) + '</p>' +
+        '<p class="creator">' + esc(c.creator) + '</p></div>' + thumb + '</div>' +
         '<p class="row"><b>Main ingredients:</b> ' + ing + '</p>' +
         '<p class="row"><b>Cooking time:</b> ' + time + '</p>' +
         '<a class="orig" href="' + esc(c.permalink) + '" target="_blank" rel="noopener">Original post ↗</a>' +
         '<p class="hint">Tap card for instructions ↻</p>' +
       '</div>' +
-      '<div class="face back">' +
+      '<div class="face back">' + banner +
         '<span class="cat">' + esc(FOLDER_LABEL[c.folder] || c.folder) + '</span>' +
         '<h2 class="dish">' + esc(c.dish) + '</h2>' +
         '<p class="creator">' + esc(c.creator) + '</p>' +
