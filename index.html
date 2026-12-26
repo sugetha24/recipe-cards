@@ -70,8 +70,9 @@
     box-shadow:var(--shadow);
     transition:height .45s cubic-bezier(.4,.1,.2,1);
     -webkit-tap-highlight-color:transparent;
+    scroll-margin-top:calc(248px + env(safe-area-inset-top));
   }
-  .card.flipped{height:72vh;height:min(72dvh,640px)}
+  .card.flipped{height:85vh;height:min(85dvh,720px)}
   .card-inner{
     position:relative;width:100%;height:100%;
     transition:transform .55s cubic-bezier(.4,.1,.2,1);
@@ -314,6 +315,13 @@
       card.classList.add("flipping");
       void card.offsetWidth;
       card.classList.add("flipped");
+      // Bring the taller flipped card fully into view below the sticky header.
+      var hdr = document.querySelector("header");
+      if(hdr) card.style.scrollMarginTop = (hdr.offsetHeight + 12) + "px";
+      setTimeout(function(){
+        try{ card.scrollIntoView({behavior: reduceMotion ? "auto" : "smooth", block:"start"}); }
+        catch(err){ card.scrollIntoView(); }
+      }, 60);
     }
     // transitionend normally settles this; timer is a safety net.
     card._flipTimer = setTimeout(function(){ settle(card); }, reduceMotion ? 0 : 700);
